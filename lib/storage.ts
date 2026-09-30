@@ -1,0 +1,10 @@
+import type { AppData, BackupEnvelope, Countdown } from "@/types";
+export const STORAGE_KEY="banking-master-tracker:v1";
+const defaults=():AppData=>({ mocks:[], pypRecords:[], countdowns:[
+ {id:"rbi-grade-b",name:"RBI Grade B",targetAt:"2026-11-15T09:00",color:"#2dd4bf"}, {id:"sbi-po",name:"SBI PO",targetAt:"2026-12-01T09:00",color:"#818cf8"}, {id:"ibps-po",name:"IBPS PO",targetAt:"2026-10-25T09:00",color:"#f59e0b"}], customExams:[], customPlatforms:[], settings:{theme:"dark"} });
+export const defaultData=defaults;
+export function loadData():AppData { if(typeof window==="undefined") return defaults(); try { const raw=localStorage.getItem(STORAGE_KEY); if(!raw)return defaults(); const parsed=JSON.parse(raw) as BackupEnvelope; if(parsed?.version!==1||!parsed.data) return defaults(); const base=defaults(); return {...base,...parsed.data,settings:{...base.settings,...parsed.data.settings},countdowns:Array.isArray(parsed.data.countdowns)?parsed.data.countdowns:base.countdowns}; } catch{return defaults();} }
+export function saveData(data:AppData){ if(typeof window!=="undefined") localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,exportedAt:new Date().toISOString(),appName:"Banking Examinations Master Tracker",data} satisfies BackupEnvelope)); }
+export function validateBackup(value:unknown):value is BackupEnvelope { const v=value as Partial<BackupEnvelope>; return !!v&&v.version===1&&v.appName==="Banking Examinations Master Tracker"&&!!v.data&&Array.isArray(v.data.mocks)&&Array.isArray(v.data.pypRecords); }
+export function downloadBackup(data:AppData){ const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),appName:"Banking Examinations Master Tracker",data} satisfies BackupEnvelope,null,2)],{type:"application/json"}); const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`banking-master-tracker-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url); }
+export function makeCountdown(name:string,targetAt:string,color="#38bdf8"):Countdown{return{id:crypto.randomUUID(),name,targetAt,color};}
